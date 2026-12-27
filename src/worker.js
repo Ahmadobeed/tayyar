@@ -54,7 +54,8 @@ async function write(env,t,chat,{p,v}){
     if(col.startsWith('chats')){if(!chat||!(col==='chats'?id===chat:col==='chats/'+chat+'/m')||(col!=='chats'&&(old||!v)))return no();if(v)v.admin=false}
     else if(!t.c)return no();
     else if(col==='companies'){if(t.u||id!==t.c||!old)return no()}
-    else if(col==='settings'){if(t.u||id!==t.c)return no()}
+    else if(col==='settings'){if(id!==t.c)return no();
+      if(t.u){const u=(await get(env,'companies',t.c))?.subs.find(u=>u.id===t.u);if(!u||u.off||!v)return no();v={cur:old?.cur||'USD',SYP:+v.SYP||0,TRY:+v.TRY||0}}}
     else if(col==='materials'){
       if((old&&old.company!==t.c)||(v&&v.company!==t.c))return no();
       if(t.u){const u=(await get(env,'companies',t.c))?.subs.find(u=>u.id===t.u);
