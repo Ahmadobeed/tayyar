@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>إدارة الشركات والأسعار</title>
 <meta name="claude:search" content="موقع عربي لإدارة الشركات وموادها وأسعارها. تضيف شركة ثم موادها بالسعر والوحدة، وتحوّل الأسعار بين الدولار والليرة السورية الجديدة والليرة التركية. فيه آلة حاسبة، وحساب رئيسي يحدد عملة العرض للأفرع.">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f6f8f8;--card:#fff;--ink:#10252a;--mute:#6b7c7a;--line:#e3eae8;--brand:#13805a;--soft:#dcefe6;--bad:#b3362c;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1715;--card:#182421;--ink:#e8f2ef;--mute:#92a8a2;--line:#2b3b37;--soft:#1f3a31;--bad:#ff8a7d;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#0e1715;--card:#182421;--ink:#e8f2ef;--mute:#92a8a2;--line:#2b3b37;--soft:#1f3a31;--bad:#ff8a7d;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'IBM Plex Sans Arabic',Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 'Cairo',Tahoma,sans-serif}
 main{max-width:520px;margin:auto;padding:0 16px 170px}
 header{background:linear-gradient(135deg,#17936a,#0f6b4b);color:#fff;margin:0 -16px;padding:20px 20px 40px;border-radius:0 0 28px 28px;display:flex;justify-content:space-between;align-items:center}
 h1{font-size:1.6rem;margin:0}h2{font-size:1.1rem;margin:0 0 8px}
@@ -71,11 +71,15 @@ nav .on{background:var(--soft)}
 #all{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:0 16px;align-items:start}
 #chat{padding-inline:max(24px,calc(50% - 450px))!important}
 }
+h1{font-size:1.45rem}h2{font-size:1.1rem}label{font-size:.9rem}small{font-size:.85rem}
+#list button{font-size:1.1rem}.field b{font-size:1.35rem}#screen{font-size:1.35rem}
+#theme{border-radius:50%;width:44px;height:44px;padding:0}
 </style>
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <main>
-<header><div><h1 id="head">الدال</h1><div style="font-weight:600">التطبيق الأمثل لإدارة الشركات</div><span id="title"></span></div><button id="menu" aria-label="الإعدادات" hidden>⋮</button></header>
+<header><div><h1 id="head">الدال</h1><div style="font-weight:600">التطبيق الأمثل لإدارة الشركات</div><span id="title"></span></div><div style="display:flex;gap:8px"><button type="button" id="theme"></button><button id="menu" aria-label="الإعدادات" hidden>⋮</button></div></header>
 <div id="warn" role="alert" hidden style="background:#c62828;color:#fff;font-weight:700;border-radius:12px;padding:10px 14px;margin:10px 0">⚠ حساب تجريبي: الحد 20 مادة وفرع واحد. للتفعيل الكامل اطلب كود التفعيل (<span class="pr">50.99</span>$).<div style="display:flex;gap:6px;margin-top:8px"><input id="upCode" dir="ltr" placeholder="CODE" aria-label="كود التفعيل" style="flex:1"><button id="upBtn">تفعيل</button></div></div>
 <small id="role" aria-live="polite">جارٍ التحميل…</small>
 <div id="login">
@@ -173,6 +177,10 @@ nav .on{background:var(--soft)}
 </main>
 <script>
 const $=i=>document.getElementById(i);
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+const themeIcon=()=>{$('theme').textContent=isDark()?'☀️':'🌙';$('theme').setAttribute('aria-label',isDark()?'الوضع الفاتح':'الوضع الداكن')};
+$('theme').onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}themeIcon()};
+themeIcon();
 const CUR={USD:'دولار',SYP:'ل.س جديدة',TRY:'ل.ت'};
 const UNITS=['قطعة','طرد','كرتونة','كيلوغرام','غرام','لتر','متر','أخرى'];
 let db,admin=false,companies=[],materials=[],set={cur:'USD',SYP:0,TRY:0},sel=null,edit=null,me=null,open=null,view='home';
@@ -224,8 +232,8 @@ function render(){
   $('dash').hidden=!dash;$('contact').hidden=dash||!!(me&&!companies.find(x=>x.id===sel)?.trial);$('warn').hidden=dash||!(me&&companies.find(x=>x.id===sel)?.trial);if(dash)renderDash();
   $('login').hidden=!!me||dash;$('app').hidden=!me||dash;
   const main=!!me&&me.main;
-  $('owner').hidden=!main;$('saveRates').hidden=!main;
-  ['rSYP','rTRY','cur'].forEach(i=>$(i).disabled=!main);
+  $('owner').hidden=!main;$('saveRates').hidden=false;
+  ['rSYP','rTRY'].forEach(i=>$(i).disabled=false);$('cur').disabled=!main;$('saveRates').textContent=main?'حفظ العملة والصرف':'حفظ سعر الصرف';
   if(!me)return;
   if(view==='form'&&!can(edit?'edit':'add'))view='home';
   const mine=materials.filter(m=>m.company===sel&&(!m.by||(me.main?(c.subs||[]).find(u=>u.id===m.by)?.show!==false:m.by===me.id))),q=$('search').value.trim(),m=mine.find(x=>x.id===open);
