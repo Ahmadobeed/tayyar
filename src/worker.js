@@ -13,8 +13,8 @@ const sign=async(env,o)=>{const p=btoa(JSON.stringify(o));return p+'.'+await sha
 async function auth(env,h){const[p,s]=(h||'').replace('Bearer ','').split('.');
   if(!s||s!==await sha(p+env.TURSO_AUTH_TOKEN+env.ADMIN_PASSWORD))return{};const t=JSON.parse(atob(p));return t.exp>Date.now()?t:{}}
 async function login(env,b){
-  const exp=Date.now()+864e5;
-  if(b.mode==='admin')return b.pass===env.ADMIN_PASSWORD?json({token:await sign(env,{a:1,exp})}):json({},401);
+  const exp=Date.now()+365*864e5;
+  if(b.mode==='admin')return b.pass===env.ADMIN_PASSWORD?json({token:await sign(env,{a:1,exp:Date.now()+864e5})}):json({},401);
   const rows=await sql(env,"SELECT id,data FROM docs WHERE col='companies'");
   for(const[id,d]of rows){const c=JSON.parse(d);if((c.user||c.name)!==b.user)continue;
     const h=await sha((c.salt||id)+b.pass);
@@ -32,10 +32,11 @@ async function register(env,b){
   if(!await get(env,'codes',h))return json({error:'كود التفعيل غير صحيح.'},403);
   try{await sql(env,"INSERT INTO docs VALUES('used',?,?)",[h,JSON.stringify({company:id})])}catch(e){return json({error:'الكود مستعمل.'},403)}
   await put(env,'companies',id,{name:b.name,user:b.user,pass:await sha(id+b.pass),subs:[],trial:false});
-  return json({token:await sign(env,{c:id,exp:Date.now()+864e5}),id,me:{main:true}});
+  return json({token:await sign(env,{c:id,exp:Date.now()+365*864e5}),id,me:{main:true}});
 }
 async function all(env,t,chat){
   const rows=await sql(env,'SELECT col,id,data FROM docs'),out=[];
+  if(t.u){const r=rows.find(r=>r[0]==='companies'&&r[1]===t.c),u=r&&JSON.parse(r[2]).subs?.find(u=>u.id===t.u);if(!u||u.off)t={}}
   for(const[col,id,d]of rows){const v=JSON.parse(d);let ok=!!t.a||(col==='codes'&&id==='price');
     if(!ok&&col.startsWith('chats'))ok=!!chat&&(col==='chats'?id===chat:col==='chats/'+chat+'/m');
     if(!ok&&t.c)ok=((col==='companies'||col==='settings')&&id===t.c)||(col==='materials'&&v.company===t.c&&(!t.u||!v.by||v.by===t.u));
