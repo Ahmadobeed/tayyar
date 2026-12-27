@@ -288,7 +288,8 @@ $('unit').onchange=()=>$('otherBox').hidden=$('unit').value!=='أخرى';
 $('search').oninput=render;
 const byUser=()=>companies.find(c=>uname(c)===$('user').value.trim());
 function go(v){view=v;reset();render()}
-function enter(c,who){sel=c.id;me=who;open=null;view='home';reset();$('pass').value=$('code').value='';$('msg').textContent='';render()}
+function enter(c,who){sel=c.id;me=who;open=null;view='home';reset();$('pass').value=$('code').value='';$('msg').textContent='';try{localStorage.setItem('sess',JSON.stringify({token,id:c.id,me:who}))}catch(e){}render()}
+async function resume(){let s;try{s=JSON.parse(localStorage.getItem('sess'))}catch(e){}if(!s)return;token=s.token;await refresh();if(companies.some(c=>c.id===s.id))enter({id:s.id},s.me)}
 function choose(m){mode=m;const reg=m==='new'||m==='trial',t={new:'إنشاء شركة',main:'دخول الشركة',sub:'دخول فرعي',trial:'حساب تجريبي'}[m];
   $('choices').hidden=!!m;$('authBox').hidden=!m;$('msg').textContent='';if(!m)return;
   $('mode').textContent=t;$('terms').hidden=m!=='trial';$('codeBox').hidden=m!=='new';$('enter').textContent=reg?'إنشاء':'دخول';
@@ -441,7 +442,7 @@ $('lForm').onsubmit=async e=>{e.preventDefault();
 $('aForm').onsubmit=async e=>{e.preventDefault();
   try{token=(await api('login',{mode:'admin',pass:$('aPass').value})).token;admin=open5=true;await refresh();render()}
   catch(x){$('aPass').placeholder='كلمة المرور خاطئة'}$('aPass').value=''};
-for(const id of ['out','closeDash'])$(id).addEventListener('click',()=>{token='';admin=false;cache=[];refresh()});
+for(const id of ['out','closeDash'])$(id).addEventListener('click',()=>{if(id==='out'){try{localStorage.removeItem('sess')}catch(e){}}token='';admin=false;cache=[];if(id==='out')refresh();else resume()});
 $('upBtn').onclick=async()=>{
   const c=companies.find(x=>x.id===sel);if(!c||!isT(c.id)||!me?.main)return;
   const pass=prompt('اكتب كلمة مرور الشركة لإكمال التفعيل');if(!pass)return;
@@ -466,6 +467,7 @@ $('upBtn').onclick=async()=>{
   const watch=(n,f)=>db.collection(n).onSnapshot(x=>{f(rows(x));render()},fail);
   both('companies',r=>companies=r);both('materials',r=>materials=r);both('settings',r=>rates=r);watch('codes',r=>codes=r);watch('used',r=>used=r);
   watch('adminCodes',r=>adminCodes=r);watch('chats',r=>threads=r);
+  resume();
 })();
 </script>
 </body>
